@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#faf8f5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Our Board" />
+  <title>Our Vision Board</title>
+
+  <link id="appleIcon" rel="apple-touch-icon" href="" />
+  <link id="favIcon" rel="icon" type="image/svg+xml" href="" />
+
+  <style>
+    :root {
+      --bg: #faf8f5;
+      --surface: #ffffff;
+      --text: #1c1917;
+      --muted: #78716c;
+      --border: #e7e5e4;
+      --pill: #1c1917;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 96px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Clean Sticky Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(250, 248, 245, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(231, 229, 228, 0.7);
+      padding: 16px 20px 12px;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Minimal Filter Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .tab:hover { background: #efece8; color: var(--text); }
+    .tab.active { background: var(--pill); color: #fff; }
+
+    /* True Pinterest Masonry Grid */
+    .masonry-wrap {
+      max-width: 1120px;
+      margin: 20px auto 0;
+      padding: 0 14px;
+    }
+
+    .masonry {
+      column-count: 2;
+      column-gap: 14px;
+    }
+    @media (min-width: 700px) { .masonry { column-count: 3; column-gap: 18px; } }
+    @media (min-width: 1000px) { .masonry { column-count: 4; column-gap: 18px; } }
+
+    .pin {
+      break-inside: avoid;
+      margin-bottom: 16px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 2px 12px rgba(28, 25, 23, 0.05);
+      position: relative;
+      cursor: zoom-in;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .pin:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(28, 25, 23, 0.1);
+    }
+
+    .pin img {
+      width: 100%;
+      display: block;
+      height: auto;
+      object-fit: cover;
+    }
+
+    .pin-caption {
+      padding: 10px 12px 12px;
+      font-size: 0.85rem;
+      line-height: 1.38;
+      color: var(--text);
+    }
+
+    .pin-cat {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Quote / Note Pin (for text-only aesthetics) */
+    .pin.text-pin {
+      padding: 26px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 150px;
+    }
+    .pin.text-pin .quote {
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+    }
+
+    /* Delete button on hover */
+    .pin-del {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(28, 25, 23, 0.68);
+      color: #fff;
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .pin:hover .pin-del { opacity: 1; }
+    @media (hover: none) { .pin-del { opacity: 0.85; width: 26px; height: 26px; font-size: 0.9rem; } }
+
+    .empty {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--muted);
+    }
+    .empty p { font-size: 0.95rem; margin-top: 6px; }
+
+    /* Floating Add (+) Button */
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      right: 22px;
+      height: 56px;
+      padding: 0 22px;
+      border-radius: 999px;
+      border: none;
+      background: var(--pill);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 12px 28px rgba(28, 25, 23, 0.28);
+      cursor: pointer;
+      z-index: 30;
+      transition: transform 0.18s ease;
+    }
+    .fab:hover { transform: scale(1.04); }
+
+    /* Upload Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 23, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    @media (min-width: 600px) { .modal-bg { align-items: center; } }
+    .modal-bg.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      width: 100%;
+      max-width: 440px;
+      border-radius: 24px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-head h2 { font-size: 1.15rem; font-weight: 700; }
+    .close-btn {
+      border: none;
+      background: #f5f5f4;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.15rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .dropzone {
+      border: 1.5px dashed #d6d3d1;
+      background: #fafaf9;
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      overflow: hidden;
+    }
+    .dropzone img {
+      max-height: 200px;
+      width: auto;
+      max-width: 100%;
+      border-radius: 10px;
+      display: block;
+      margin: 0 auto;
+    }
+    .dropzone input { display: none; }
+
+    .modal input[type="text"], .modal select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+      background: #fafaf9;
+      color: var(--text);
+      outline: none;
+    }
+    .modal input[type="text"]:focus, .modal select:focus { border-color: var(--pill); background: #fff; }
+
+    .save-btn {
+      border: none;
+      background: var(--pill);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Fullscreen Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 16, 15, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 60;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: 14px;
+      object-fit: contain;
+    }
+    .lightbox p {
+      color: #f5f5f4;
+      margin-top: 14px;
+      font-size: 0.95rem;
+      text-align: center;
+      max-width: 520px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="top-row">
+        <h1>Our Vision Board</h1>
+        <span class="sub" id="countLabel">0 pins</span>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-cat="All">All</button>
+        <button class="tab" data-cat="Travel">Travel</button>
+        <button class="tab" data-cat="Home">Home</button>
+        <button class="tab" data-cat="Outfits">Outfits</button>
+        <button class="tab" data-cat="Dates">Dates</button>
+        <button class="tab" data-cat="Life">Life</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="masonry-wrap">
+    <div class="masonry" id="masonry"></div>
+    <div class="empty" id="emptyState" style="display:none;">
+      <strong>No pins here yet</strong>
+      <p>Tap <em>+ Add Pin</em> to upload photos from your gallery.</p>
+    </div>
+  </main>
+
+  <button class="fab" id="openModal">+ Add Pin</button>
+
+  <!-- Upload Modal -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Add to board</h2>
+        <button class="close-btn" id="closeModal">×</button>
+      </div>
+
+      <label class="dropzone" id="dropzone">
+        <span id="dropText">Tap to choose a photo (optional)</span>
+        <img id="previewImg" style="display:none;" alt="preview" />
+        <input type="file" id="photoInput" accept="image/*" />
+      </label>
+
+      <input type="text" id="captionInput" placeholder="Caption or quote..." />
+
+      <select id="catInput">
+        <option value="Travel">Travel</option>
+        <option value="Home">Home</option>
+        <option value="Outfits">Outfits</option>
+        <option value="Dates">Dates</option>
+        <option value="Life">Life</option>
+      </select>
+
+      <button class="save-btn" id="savePinBtn">Pin to board</button>
+    </div>
+  </div>
+
+  <!-- Fullscreen Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <img id="lbImg" alt="full view" />
+    <p id="lbCap"></p>
+  </div>
+
+  <script>
+    // Minimalist inline app icon
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#1c1917"/><rect x="44" y="40" width="46" height="68" rx="10" fill="#faf8f5"/><rect x="102" y="40" width="46" height="44" rx="10" fill="#d6d3d1"/><rect x="102" y="96" width="46" height="56" rx="10" fill="#faf8f5"/><rect x="44" y="120" width="46" height="32" rx="10" fill="#d6d3d1"/></svg>`;
+    const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    document.getElementById("appleIcon").href = iconUrl;
+    document.getElementById("favIcon").href = iconUrl;
+
+    const DB_KEY = "our_pinterest_board_v1";
+
+    const DEFAULT_PINS = [
+      { id: 1, type: "text", bg: "#ebe6df", caption: "Less rushing, more experiences together.", cat: "Life" },
+      { id: 2, type: "text", bg: "#e2e6e1", caption: "A cozy home full of natural light, plants, and good music.", cat: "Home" },
+      { id: 3, type: "text", bg: "#ece7e2", caption: "One trip every season—even if it’s just a weekend road trip.", cat: "Travel" },
+      { id: 4, type: "text", bg: "#e6e2e8", caption: "Documenting the little moments instead of waiting for big ones.", cat: "Dates" }
+    ];
+
+    let pins = JSON.parse(localStorage.getItem(DB_KEY)) || DEFAULT_PINS;
+    let activeCat = "All";
+    let pendingImg = null;
+
+    const masonry = document.getElementById("masonry");
+    const emptyState = document.getElementById("emptyState");
+    const countLabel = document.getElementById("countLabel");
+
+    function save() {
+      try {
+        localStorage.setItem(DB_KEY, JSON.stringify(pins));
+      } catch (e) {
+        alert("Storage is full on this browser. Try deleting an older photo or uploading a smaller one.");
+      }
+    }
+
+    function render() {
+      const list = activeCat === "All" ? pins : pins.filter(p => p.cat === activeCat);
+      countLabel.textContent = `${list.length} ${list.length === 1 ? "pin" : "pins"}`;
+      masonry.innerHTML = "";
+      emptyState.style.display = list.length ? "none" : "block";
+
+      list.forEach(pin => {
+        const el = document.createElement("div");
+
+        if (pin.image) {
+          el.className = "pin";
+          el.innerHTML = `
+            <button class="pin-del" title="Delete">×</button>
+            <img src="${pin.image}" alt="${pin.caption || 'Vision pin'}" />
+            ${pin.caption ? `<div class="pin-caption">${pin.caption}<span class="pin-cat">${pin.cat}</span></div>` : ""}
+          `;
+          el.querySelector("img").addEventListener("click", () => openLightbox(pin.image, pin.caption));
+        } else {
+          el.className = "pin text-pin";
+          el.style.background = pin.bg || "#ece7e2";
+          el.innerHTML = `
+            <button class="pin-del" title="Delete">×</button>
+            <div class="quote">${pin.caption}</div>
+            <span class="pin-cat" style="margin-top:10px;">${pin.cat}</span>
+          `;
+        }
+
+        el.querySelector(".pin-del").addEventListener("click", (e) => {
+          e.stopPropagation();
+          pins = pins.filter(x => x.id !== pin.id);
+          save();
+          render();
+        });
+
+        masonry.appendChild(el);
+      });
+    }
+
+    // Lightbox
+    const lightbox = document.getElementById("lightbox");
+    function openLightbox(src, cap) {
+      document.getElementById("lbImg").src = src;
+      document.getElementById("lbCap").textContent = cap || "";
+      lightbox.classList.add("open");
+    }
+    lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+
+    // Modal Controls
+    const modalBg = document.getElementById("modalBg");
+    const photoInput = document.getElementById("photoInput");
+    const previewImg = document.getElementById("previewImg");
+    const dropText = document.getElementById("dropText");
+    const captionInput = document.getElementById("captionInput");
+
+    document.getElementById("openModal").addEventListener("click", () => modalBg.classList.add("open"));
+    document.getElementById("closeModal").addEventListener("click", closeModal);
+    modalBg.addEventListener("click", (e) => { if (e.target === modalBg) closeModal(); });
+
+    function closeModal() {
+      modalBg.classList.remove("open");
+      pendingImg = null;
+      photoInput.value = "";
+      previewImg.style.display = "none";
+      dropText.style.display = "inline";
+      captionInput.value = "";
+    }
+
+    // Compress uploaded image gently so many photos fit in localStorage
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 900;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          pendingImg = canvas.toDataURL("image/jpeg", 0.78);
+          previewImg.src = pendingImg;
+          previewImg.style.display = "block";
+          dropText.style.display = "none";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("savePinBtn").addEventListener("click", () => {
+      const caption = captionInput.value.trim();
+      const cat = document.getElementById("catInput").value;
+      if (!pendingImg && !caption) return;
+
+      const neutralTones = ["#ebe6df", "#e2e6e1", "#ece7e2", "#e6e2e8", "#e8e4dc"];
+      pins.unshift({
+        id: Date.now(),
+        image: pendingImg,
+        caption,
+        cat,
+        bg: neutralTones[Math.floor(Math.random() * neutralTones.length)]
+      });
+      save();
+      closeModal();
+      render();
+    });
+
+    // Category tabs
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        btn.classList.add("active");
+        activeCat = btn.dataset.cat;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
